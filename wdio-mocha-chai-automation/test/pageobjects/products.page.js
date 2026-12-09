@@ -29,27 +29,21 @@ class ProductsPage {
   async getProductNames() {
     await browser.waitUntil(
       async () => {
-        const products = await this.productNames
+        const count = await browser.execute(() => {
+          return document.querySelectorAll('h5[data-test="product-name"]')
+            .length
+        })
 
-        if (products.length === 0) return []
-
-        for (const product of products) {
-          if (!(await product.isExisting())) return false
-        }
-
-        return true
+        return count > 0
       },
       { timeout: 10000, timeoutMsg: "Product names were not loaded" },
     )
 
-    const products = await this.productNames
-    const names = []
-
-    for (const product of products) {
-      names.push((await product.getText()).trim())
-    }
-
-    return names
+    return await browser.execute(() => {
+      return Array.from(
+        document.querySelectorAll('h5[data-test="product-name"]'),
+      ).map((product) => product.textContent.trim())
+    })
   }
 
   async open() {
@@ -77,24 +71,50 @@ class ProductsPage {
   }
 
   async searchForProducts(searchQuery) {
-    await this.inputSearch.setValue(searchQuery)
+    const initialProducts = await this.getProductNames()
 
+    await this.inputSearch.setValue(searchQuery)
     await this.searchBtn.click()
 
-    await browser.waitUntil(async () => (await this.productNames.length) > 0, {
-      timeout: 10000,
-      timeoutMsg: "Search results were not loaded",
-    })
+    await browser.waitUntil(
+      async () => {
+        const currentProducts = await this.getProductNames()
+
+        return (
+          currentProducts.length > 0 &&
+          currentProducts.every((name) =>
+            name.toLowerCase().includes(searchQuery.toLowerCase()),
+          )
+        )
+      },
+      {
+        timeout: 10000,
+        timeoutMsg: `Search results for "${searchQuery}" were not loaded`,
+      },
+    )
   }
 
   async selectCategory(categoryName) {
     const checkbox = await $(
-      `//label[contains(normalize-space(.), "${categoryName}")]/input[@type="checkbox"]`,
+      `//label[contains(normalize-space(.), "${categoryName}")]//input[@type="checkbox"]`,
     )
+
+    await checkbox.waitForClickable()
 
     if (!(await checkbox.isSelected())) {
       await checkbox.click()
     }
+
+    await browser.waitUntil(
+      async () => {
+        const count = await this.productNames.length
+        return count === 3
+      },
+      {
+        timeout: 10000,
+        timeoutMsg: `Expected 3 products after selecting "${categoryName}"`,
+      },
+    )
   }
 
   async selectEcoFriendly() {

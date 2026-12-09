@@ -1,6 +1,6 @@
 import { assert } from "chai"
 import ProductsPage from "../pageobjects/products.page.js"
-import { $, $$, browser } from "@wdio/globals"
+import { $, browser } from "@wdio/globals"
 
 describe("Product Details Page", () => {
   it("should display product details page", async () => {
