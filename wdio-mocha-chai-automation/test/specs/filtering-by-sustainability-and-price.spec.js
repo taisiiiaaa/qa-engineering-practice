@@ -1,18 +1,28 @@
+import { Given, When, Then } from "@wdio/cucumber-framework"
 import { should } from "chai"
 import ProductsPage from "../pageobjects/products.page.js"
 
 should()
 
-describe("Filtering products by sustainability and price", () => {
-  it("should not display any products matching selected filters", async () => {
-    await ProductsPage.open()
-    await ProductsPage.selectEcoFriendly()
-    await ProductsPage.selectPriceRange(1, 10)
+Given("the user is on the main page", async () => {
+  await ProductsPage.open()
+})
 
-    await ProductsPage.noProductsMessage.waitForDisplayed({
-      timeout: 5000,
-      timeoutMsg: "No products found message was not displayed",
-    })
-    ;(await ProductsPage.isNoProductsMessageDisplayed()).should.be.true
+When("the user selects 'Show only eco-friendly products'", async () => {
+  await ProductsPage.selectEcoFriendly()
+})
+
+When(
+  "the user sets the price range from ${int} to ${int}",
+  async (min, max) => {
+    await ProductsPage.selectPriceRange(min, max)
+  },
+)
+
+Then("no products matching these criteria should be displayed", async () => {
+  await ProductsPage.noProductsMessage.waitForDisplayed({
+    timeout: 5000,
+    timeoutMsg: "No products found message was not displayed",
   })
+  ;(await ProductsPage.isNoProductsMessageDisplayed()).should.be.true
 })
